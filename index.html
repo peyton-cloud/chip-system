@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chip System 晶片系統攻略</title>
+<meta name="description" content="晶片掉落率、製作、類別、升星消耗與共鳴加成查詢">
+<meta property="og:title" content="Chip System 晶片系統攻略">
+<meta property="og:description" content="晶片掉落率、製作、類別、升星消耗與共鳴加成查詢">
+<meta name="theme-color" content="#f5b942">
+
+<script>
+/* =====================================================================
+   ★ 資料來源設定：要換連結、增減分頁，只改這裡就好 ★
+   - id     ：網址 hash（例如 index.html#resonance），只用英文、數字、連字號
+   - label  ：頁籤文字
+   - csvUrl ：Google 試算表「發布到網路」的 CSV 連結
+   - type   ：drop_rate｜text_card｜upgrade_table｜resonance
+   - accent ：（選填）purple｜orange｜gold｜blue｜green
+   ===================================================================== */
+const SHEET_BASE = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQmFt61-RlYUmo5-i0UfhGxhUiXWcKQBJPU_TasYKTJ2JNmkaFz_WrGAlqLbNy_uf2QXtka7A6ePFRK/pub?single=true&output=csv&gid=";
+
+const SOURCES = [
+  { id: "drop-rate",   label: "掉落率 Drop Rate",     csvUrl: SHEET_BASE + "0",          type: "drop_rate",     accent: "gold" },
+  { id: "factory",     label: "晶片工廠 Factory",     csvUrl: SHEET_BASE + "1949269318", type: "text_card",     accent: "gold" },
+  { id: "types",       label: "晶片類別 Types",       csvUrl: SHEET_BASE + "1394986070", type: "text_card",     accent: "blue" },
+  { id: "purple-chip", label: "紫色晶片 Purple Chip", csvUrl: SHEET_BASE + "245234886",  type: "upgrade_table", accent: "purple" },
+  { id: "orange-chip", label: "橙色晶片 Orange Chip", csvUrl: SHEET_BASE + "1285401703", type: "upgrade_table", accent: "orange" },
+  { id: "resonance",   label: "共鳴加成 Resonance",   csvUrl: SHEET_BASE + "709655098",  type: "resonance",     accent: "gold" }
+];
+</script>
+
+<style>
+/* ---------- 基本色票 ---------- */
+:root{
+  --bg:#0d0f16; --panel:#161a25; --panel2:#1e2332; --line:#2d3447;
+  --text:#eef1f8; --muted:#a3adc4; --accent:#f5b942;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--text); line-height:1.6;
+  font-family:system-ui,-apple-system,"Segoe UI","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+}
+.wrap{max-width:960px; margin:0 auto; padding:0 16px}
+
+/* ---------- 頂部與頁籤 ---------- */
+header{position:sticky; top:0; z-index:20; background:rgba(13,15,22,.96); border-bottom:1px solid var(--line)}
+.top{display:flex; align-items:center; justify-content:space-between; gap:10px; padding-top:12px}
+h1{margin:0; font-size:1.25rem}
+h1 span{color:var(--accent)}
+h1 em{font-style:normal}
+button,select,input{font:inherit; color:var(--text); background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:7px 12px}
+button{cursor:pointer}
+button:hover{border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.actions{display:flex; gap:8px; flex-shrink:0}
+nav{display:flex; gap:6px; overflow-x:auto; padding-top:10px; padding-bottom:10px; scrollbar-width:none}
+nav a{white-space:nowrap; text-decoration:none; color:var(--muted); padding:6px 13px; border-radius:999px; border:1px solid var(--line); font-size:.92rem}
+nav a[aria-current="page"]{background:var(--accent); border-color:var(--accent); color:#11131a; font-weight:700}
+main{padding-top:20px; padding-bottom:48px}
+h2{margin:0 0 14px; font-size:1.3rem; border-left:5px solid var(--accent); padding-left:10px}
+
+/* ---------- 卡片 ---------- */
+.grid{display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.card{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px; min-width:0; overflow-wrap:anywhere}
+.card h3{margin:0 0 10px; font-size:1.08rem; display:flex; align-items:center; gap:9px}
+.boxes{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:900px){.boxes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:550px){.boxes{grid-template-columns:minmax(0,1fr)}}
+.sub{display:block; color:var(--muted); font-size:.82rem; font-weight:400}
+.card p{margin:6px 0}
+.en{color:var(--muted); font-size:.92rem}
+mark{background:#ffe066; color:#111; border-radius:3px; padding:0 1px}
+.search{width:100%; margin-bottom:14px}
+
+/* ---------- 掉落率 ---------- */
+.dot{width:13px; height:13px; border-radius:50%; background:var(--c); box-shadow:0 0 10px var(--c); flex-shrink:0}
+.rate{margin-top:12px}
+.rate div:first-child{display:flex; justify-content:space-between; gap:8px}
+.rate b{font-variant-numeric:tabular-nums}
+.bar{height:10px; background:var(--panel2); border-radius:99px; overflow:hidden; margin-top:4px}
+.bar i{display:block; height:100%; min-width:4px; background:var(--c); border-radius:99px}
+.rate.zero{opacity:.45}
+.rate.zero .bar i{min-width:0}
+
+/* ---------- 總覽、篩選列 ---------- */
+.stats{display:grid; gap:12px; grid-template-columns:repeat(2,minmax(0,1fr)); margin-bottom:16px}
+.stat{background:linear-gradient(140deg,var(--panel2),var(--panel)); border:1px solid var(--accent); border-radius:14px; padding:14px; min-width:0}
+.stat strong{display:block; font-size:1.9rem; color:var(--accent); line-height:1.3; font-variant-numeric:tabular-nums}
+.stat small{color:var(--muted); font-variant-numeric:tabular-nums}
+.filters{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px}
+.filters button{padding:4px 12px}
+.filters button[aria-pressed="true"]{background:var(--accent); color:#11131a; border-color:var(--accent); font-weight:700}
+.check{display:flex; align-items:center; gap:8px; margin-bottom:10px; cursor:pointer}
+.check input{width:18px; height:18px; accent-color:var(--accent); margin:0}
+.note{color:var(--muted); font-size:.88rem; margin:8px 0}
+
+/* ---------- 表格 ---------- */
+.table-box{overflow-x:auto; border:1px solid var(--line); border-radius:12px; background:var(--panel)}
+table{width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px; text-align:right; border-bottom:1px solid var(--line)}
+th{background:var(--panel2); font-size:.9rem; vertical-align:bottom}
+th:first-child,td:first-child{text-align:left}
+tbody tr:nth-child(even){background:rgba(255,255,255,.022)}
+tbody tr:last-child td{border-bottom:0}
+tr.break{background:color-mix(in srgb,var(--accent) 16%,transparent)!important}
+.badge{display:inline-block; min-width:2.6em; text-align:center; background:var(--accent); color:#11131a; border-radius:99px; font-weight:800; padding:0 8px}
+
+/* ---------- 共鳴計算器 ---------- */
+.calc{border-color:var(--accent); margin-bottom:16px}
+.fields{display:grid; gap:10px; grid-template-columns:repeat(4,minmax(0,1fr))}
+.fields label{font-size:.85rem; color:var(--muted)}
+.fields select,.fields input{display:block; width:100%; margin-top:4px}
+.result{margin-top:14px}
+.result strong{font-size:2rem; color:var(--accent); font-variant-numeric:tabular-nums}
+.gain{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px}
+.gain span{background:var(--panel2); border-radius:8px; padding:4px 10px; font-size:.9rem}
+#reso tr.in-range{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+#reso tr.current{box-shadow:inset 4px 0 0 var(--muted); background:var(--panel2)}
+#reso tr.target{box-shadow:inset 4px 0 0 var(--accent); background:color-mix(in srgb,var(--accent) 32%,transparent)}
+
+.state{text-align:center; padding:48px 16px; color:var(--muted)}
+
+/* ---------- 手機版 ---------- */
+@media (max-width:550px){
+  body{font-size:15px}
+  h1{font-size:1.05rem}
+  h1 em{display:none}
+  .top button{padding:5px 9px; font-size:.85rem}
+  .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat strong{font-size:1.5rem}
+  .upgrade th,.upgrade td{padding:8px 6px; font-size:.86rem}
+  .upgrade th .sub{font-size:.68rem}
+  .upgrade td:first-child{white-space:nowrap}
+  /* 共鳴表 7 欄太寬，改成一星一張卡片 */
+  #reso-box{border:0; background:none}
+  #reso,#reso tbody,#reso tr,#reso td{display:block; width:100%}
+  #reso thead{display:none}
+  #reso tr{background:var(--panel); border:1px solid var(--line); border-radius:12px; margin-bottom:10px; overflow:hidden}
+  #reso td,#reso td:first-child{display:flex; justify-content:space-between; gap:12px; text-align:right; padding:5px 14px}
+  #reso td::before{content:attr(data-label); color:var(--muted); text-align:left}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <h1><span>◆</span> 晶片系統 <em>Chip System</em></h1>
+    <div class="actions">
+      <button id="share" type="button">複製連結</button>
+      <button id="refresh" type="button">重新整理資料</button>
+    </div>
+  </div>
+  <nav class="wrap" id="tabs" aria-label="分頁"></nav>
+</header>
+<main class="wrap" id="app" aria-live="polite"></main>
+<noscript><p class="state">請開啟 JavaScript 才能查看攻略。</p></noscript>
+
+<script>
+"use strict";
+
+/* ================= 共用工具 ================= */
+const app = document.getElementById("app");
+const cache = new Map();                 // id -> CSV 解析後的二維陣列
+const ACCENTS = { purple:"#b77bff", orange:"#ff9a3d", gold:"#f5b942", blue:"#54b4ff", green:"#4fd68a" };
+let currentId = "";
+
+// 所有試算表內容都先跳脫，避免內容被當成 HTML 執行
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+// 移除 Discord emoji 代碼，例如 :chipboxgreen: 或 <:name:123>
+const clean = s => String(s ?? "").replace(/<a?:\w+:\d+>|:[A-Za-z0-9_]+:/g, "").trim();
+const lines = s => clean(s).split("\n").map(x => x.trim()).filter(Boolean);
+const num = s => Number(String(s).replace(/[^\d.\-]/g, "")) || 0;
+const hasCJK = s => /[\u3400-\u9fff]/.test(s);
+// 「中文\n英文」表頭：第一行為主標，其餘為小字
+const label = s => { const [a = "", ...b] = lines(s); return esc(a) + (b.length ? `<span class="sub">${esc(b.join(" "))}</span>` : ""); };
+
+/* ---------- RFC 4180 CSV 解析（支援引號、逗號、欄內換行） ---------- */
+function parseCSV(text) {
+  const rows = []; let row = [], cell = "", quoted = false;
+  text = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c !== '"') cell += c;
+      else if (text[i + 1] === '"') { cell += '"'; i++; }
+      else quoted = false;
+    } else if (c === '"' && cell === "") quoted = true;
+    else if (c === ",") { row.push(cell); cell = ""; }
+    else if (c === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; }
+    else cell += c;
+  }
+  if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+const nonEmpty = rows => rows.filter(r => r.some(c => c.trim()));
+
+/* ================= 1. 掉落率 ================= */
+function colorOf(name) {
+  if (/green|綠|绿/i.test(name)) return ACCENTS.green;
+  if (/blue|藍|蓝/i.test(name)) return ACCENTS.blue;
+  if (/purple|紫/i.test(name)) return ACCENTS.purple;
+  return ACCENTS.gold; // orange / gold / 橙 / 金
+}
+
+// 同時支援「箱子為欄、晶片為列」的表格，以及單欄文字兩種格式
+function parseDrops(rows) {
+  const data = nonEmpty(rows);
+  const head = data.findIndex(r => r.filter(c => /box|箱/i.test(c)).length >= 2);
+  if (head >= 0) {
+    return data[head].map((name, col) => ({ name: clean(name), col }))
+      .filter(b => /box|箱/i.test(b.name))
+      .map(b => ({
+        name: b.name,
+        rates: data.slice(head + 1).filter(r => clean(r[0]))
+          .map(r => ({ chip: clean(r[0]), value: num(r[b.col] ?? "") }))
+      }));
+  }
+  const boxes = [];
+  data.flatMap(r => lines(r.join("\n"))).forEach(line => {
+    const m = line.match(/^(.*?)[\s\-–—:：]+([\d.]+)\s*[%％]/);
+    if (m && boxes.length) boxes[boxes.length - 1].rates.push({ chip: m[1].trim(), value: Number(m[2]) });
+    else if (/box|箱/i.test(line)) boxes.push({ name: line, rates: [] });
+  });
+  return boxes;
+}
+
+function renderDrops(src, rows) {
+  const boxes = parseDrops(rows);
+  if (!boxes.length) throw new Error("找不到箱子分組，請確認試算表格式。");
+  app.innerHTML = `<h2>${esc(src.label)}</h2><div class="grid boxes">${boxes.map(b => `
+    <section class="card" style="--c:${colorOf(b.name)}; border-top:4px solid var(--c)">
+      <h3><span class="dot"></span>${esc(b.name)}</h3>
+      ${b.rates.map(r => `
+        <div class="rate${r.value ? "" : " zero"}" style="--c:${colorOf(r.chip)}">
+          <div><span>${esc(r.chip)}</span><b>${r.value ? r.value + "%" : "—"}</b></div>
+          <div class="bar"><i style="width:${Math.min(r.value, 100)}%"></i></div>
+        </div>`).join("")}
+    </section>`).join("")}</div>`;
+}
+
+/* ================= 2. 文字卡片 ================= */
+function parseCards(rows) {
+  const data = nonEmpty(rows);
+  if (!data.length) return [];
+  const width = Math.max(...data.map(r => r.filter(c => c.trim()).length));
+  if (width >= 2) {
+    const head = data[0].join(" ");
+    const hasHead = /英文|中文|類別|介紹|type|description/i.test(head) && data[0].every(c => c.length < 30);
+    const bilingual = hasHead && /英文|english/i.test(head) && /中文|chinese/i.test(head);
+    return data.slice(hasHead ? 1 : 0).map((r, i) => {
+      if (bilingual) {            // 每列是一組中英對照
+        const body = r.flatMap(lines).sort((a, b) => hasCJK(b) - hasCJK(a));
+        const name = body.join(" ").match(/橙色晶片|紫色晶片|藍色晶片|綠色晶片/);
+        return { title: [name ? name[0] : `說明 ${i + 1}`], body };
+      }
+      return { title: lines(r[0]), body: r.slice(1).flatMap(lines) };  // 標題＋介紹
+    });
+  }
+  // 單欄：逐行處理，遇到冒號就切成「標題：內容」
+  const cards = [];
+  data.flatMap(r => lines(r.join("\n"))).forEach(line => {
+    const m = line.match(/^([^:：]{1,40})[:：]\s*(.*)$/);
+    if (m) cards.push({ title: [m[1]], body: m[2] ? [m[2]] : [] });
+    else if (cards.length) cards[cards.length - 1].body.push(line);
+    else cards.push({ title: [line], body: [] });
+  });
+  return cards;
+}
+
+// 關鍵字高亮（先切割再跳脫，避免破壞 HTML）
+function highlight(text, q) {
+  if (!q) return esc(text);
+  const re = new RegExp("(" + q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "gi");
+  return text.split(re).map((p, i) => i % 2 ? `<mark>${esc(p)}</mark>` : esc(p)).join("");
+}
+
+function renderCards(src, rows) {
+  const cards = parseCards(rows);
+  app.innerHTML = `<h2>${esc(src.label)}</h2>
+    <input class="search" type="search" placeholder="搜尋中文或英文關鍵字…" aria-label="搜尋">
+    <div class="grid"></div>`;
+  const grid = app.querySelector(".grid");
+  const draw = q => {
+    const found = cards.filter(c => [...c.title, ...c.body].join(" ").toLowerCase().includes(q.toLowerCase()));
+    grid.innerHTML = found.map(c => `
+      <section class="card">
+        <h3><div>${highlight(c.title[0] || "", q)}${c.title.slice(1).map(t => `<span class="sub">${highlight(t, q)}</span>`).join("")}</div></h3>
+        ${c.body.map(p => `<p class="${hasCJK(p) ? "" : "en"}">${highlight(p, q)}</p>`).join("")}
+      </section>`).join("") || `<p class="state">找不到符合「${esc(q)}」的內容。</p>`;
+  };
+  app.querySelector(".search").addEventListener("input", e => draw(e.target.value.trim()));
+  draw("");
+}
+
+/* ================= 3. 升星表 ================= */
+function parseUpgrade(rows) {
+  // 依內容找真正的表頭列，不寫死第幾列
+  const head = rows.findIndex(r => /Stage|階段/i.test(r[0] || "") && /EXP|經驗/i.test(r[1] || ""));
+  if (head < 0) throw new Error("找不到「階段 Stage」表頭列。");
+  const top = rows.slice(0, head).flat().join("\n");
+  const exp = top.match(/EXP[^\d]*([\d.,]+\s*[KMB]?)\s*(?:[（(]\s*([\d,]+)\s*[）)])?/i);
+  const dup = top.match(/(?:Duplicate|相同|重複)[^\d]*([\d,]+)/i);
+  const list = nonEmpty(rows.slice(head + 1)).map(r => ({
+    stage: clean(r[0]),
+    exp: clean(r[1]) || "—",
+    dup: num(r[2] ?? ""),
+    star: (clean(r[0]).match(/^(\d+)\s*[★☆]/) || [])[1]
+  }));
+  return { headers: rows[head], list, top, exp, dup };
+}
+
+function renderUpgrade(src, rows) {
+  const d = parseUpgrade(rows);
+  const stars = [...new Set(d.list.map(x => x.star).filter(x => x !== undefined))];
+  let star = "all", onlyDup = false;
+  const stats = d.exp || d.dup ? `
+    ${d.exp ? `<div class="stat">總晶片升星經驗 Total EXP<strong>${esc(d.exp[1])}</strong><small>${esc(d.exp[2] || "")}</small></div>` : ""}
+    ${d.dup ? `<div class="stat">總重複晶片 Duplicates<strong>${esc(d.dup[1])}</strong><small>單片 0★ → 10★</small></div>` : ""}`
+    : `<div class="stat">${esc(d.top)}</div>`;
+
+  app.innerHTML = `<h2>${esc(src.label)}</h2>
+    <div class="stats">${stats}</div>
+    <div class="filters" role="group" aria-label="篩選星級">
+      ${["all", ...stars].map(s => `<button type="button" data-star="${s}" aria-pressed="${s === "all"}">${s === "all" ? "全部" : s + "★"}</button>`).join("")}
+    </div>
+    <label class="check"><input type="checkbox">僅顯示需要消耗相同晶片的突破階段</label>
+    <p class="note" id="summary"></p>
+    <div class="table-box"><table class="upgrade">
+      <thead><tr>${d.headers.slice(0, 3).map(h => `<th>${label(h)}</th>`).join("")}</tr></thead>
+      <tbody></tbody>
+    </table></div>`;
+
+  const draw = () => {
+    const list = d.list.filter(x => (star === "all" || x.star === star) && (!onlyDup || x.dup > 0));
+    app.querySelector("tbody").innerHTML = list.map(x => `
+      <tr class="${x.dup ? "break" : ""}"><td>${esc(x.stage)}</td><td>${esc(x.exp)}</td>
+      <td>${x.dup ? `<span class="badge">${x.dup}</span>` : "—"}</td></tr>`).join("");
+    app.querySelector("#summary").textContent =
+      `顯示 ${list.length} 個階段，相同晶片小計 ${list.reduce((n, x) => n + x.dup, 0).toLocaleString()} 片`;
+  };
+  app.querySelector(".filters").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    star = b.dataset.star;
+    app.querySelectorAll(".filters button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    draw();
+  });
+  app.querySelector(".check input").addEventListener("change", e => { onlyDup = e.target.checked; draw(); });
+  draw();
+}
+
+/* ================= 4. 共鳴加成 ================= */
+function renderResonance(src, rows) {
+  const [headers, ...body] = nonEmpty(rows);
+  const list = body.filter(r => /\d/.test(r[0])).map(r => r.map(clean));
+  if (list.length < 2) throw new Error("共鳴資料不足。");
+  // 欄位順序：0星級 1共鳴等級 2單片數量 3總數量 4部隊容量 5集結容量 6部隊傷害
+  // 「晶片數量」是「升到該星」單一晶片要吃掉的重複晶片數（非累計），所以要逐星加總
+  const ref = list.find(r => num(r[2]) > 0);
+  const maxChips = ref ? Math.round(num(ref[3]) / num(ref[2])) : 4;
+  const options = sel => list.map((r, i) => `<option value="${i}"${i === sel ? " selected" : ""}>${esc(r[0])}★</option>`).join("");
+  const names = headers.map(h => lines(h)[0] || "");
+
+  app.innerHTML = `<h2>${esc(src.label)}</h2>
+    <section class="card calc">
+      <h3>升星需求計算器</h3>
+      <div class="fields">
+        <label>目前星級<select id="from">${options(0)}</select></label>
+        <label>目標星級<select id="to">${options(Math.min(5, list.length - 1))}</select></label>
+        <label>晶片片數<select id="chips">${Array.from({ length: maxChips }, (_, i) =>
+          `<option${i + 1 === maxChips ? " selected" : ""}>${i + 1}</option>`).join("")}</select></label>
+        <label>手上已有重複晶片<input id="owned" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+      </div>
+      <div class="result" id="result"></div>
+      <p class="note">假設所選晶片目前星級相同。數量為升星消耗的相同晶片，不含晶片本體。</p>
+    </section>
+    <div class="table-box" id="reso-box"><table id="reso">
+      <thead><tr>${headers.map(h => `<th>${label(h)}</th>`).join("")}</tr></thead>
+      <tbody>${list.map(r => `<tr>${headers.map((_, i) =>
+        `<td data-label="${esc(names[i])}">${esc(r[i] ?? "")}${i === 0 ? "★" : ""}</td>`).join("")}</tr>`).join("")}</tbody>
+    </table></div>`;
+
+  const $ = s => app.querySelector(s);
+  const update = () => {
+    const a = Number($("#from").value), b = Number($("#to").value), chips = Number($("#chips").value);
+    const trs = app.querySelectorAll("#reso tbody tr");
+    trs.forEach((tr, i) => {
+      tr.classList.toggle("current", i === a);
+      tr.classList.toggle("target", i === b && b > a);
+      tr.classList.toggle("in-range", i > a && i < b);
+    });
+    if (b <= a) { $("#result").textContent = "目標星級需高於目前星級。"; return; }
+    const each = list.slice(a + 1, b + 1).reduce((n, r) => n + num(r[2]), 0);
+    const need = each * chips;
+    const left = Math.max(0, need - Math.max(0, Math.floor(Number($("#owned").value) || 0)));
+    $("#result").innerHTML = `還需補充 <strong>${left.toLocaleString()}</strong> 片相同晶片
+      <div class="note">每片 ${each.toLocaleString()} × ${chips} 片 ＝ 共 ${need.toLocaleString()} 片</div>
+      ${chips === maxChips ? `<div class="gain">${[1, 4, 5, 6].map(i =>
+        `<span>${esc(names[i])}：${esc(list[a][i])} → <b>${esc(list[b][i])}</b></span>`).join("")}</div>`
+        : `<div class="note">共鳴加成以 ${maxChips} 片計，選 ${maxChips} 片時顯示加成變化。</div>`}`;
+  };
+  $(".calc").addEventListener("input", update);
+  update();
+}
+
+/* ================= 載入、快取、導覽 ================= */
+const RENDERERS = { drop_rate: renderDrops, text_card: renderCards, upgrade_table: renderUpgrade, resonance: renderResonance };
+
+async function loadRows(src) {
+  if (cache.has(src.id)) return cache.get(src.id);
+  const res = await fetch(src.csvUrl, { cache: "no-store" });
+  if (!res.ok) throw new Error(`讀取失敗（HTTP ${res.status}）`);
+  const text = await res.text();
+  if (/^\s*<(!doctype|html)/i.test(text)) throw new Error("連結回傳的不是 CSV，請確認試算表已「發布到網路」。");
+  const rows = parseCSV(text);
+  cache.set(src.id, rows);
+  return rows;
+}
+
+async function show() {
+  const src = SOURCES.find(s => "#" + s.id === location.hash) || SOURCES[0];
+  currentId = src.id;
+  document.documentElement.style.setProperty("--accent", ACCENTS[src.accent] || ACCENTS.gold);
+  document.title = `${src.label}｜晶片系統攻略`;
+  document.querySelectorAll("#tabs a").forEach(a => {
+    const on = a.hash === "#" + src.id;
+    on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
+    if (on) a.parentElement.scrollTo({ left: a.offsetLeft - a.parentElement.offsetLeft - 16, behavior: "smooth" });
+  });
+  app.innerHTML = `<p class="state">資料載入中…</p>`;
+  try {
+    const rows = await loadRows(src);
+    if (currentId !== src.id) return;          // 使用者已切到別頁
+    const render = RENDERERS[src.type];
+    if (!render) throw new Error(`未知的 type：${src.type}`);
+    render(src, rows);
+  } catch (err) {
+    if (currentId !== src.id) return;
+    cache.delete(src.id);
+    app.innerHTML = `<div class="state"><p>無法顯示資料：${esc(err.message)}</p><button type="button" id="retry">再試一次</button></div>`;
+    document.getElementById("retry").onclick = show;
+  }
+}
+
+document.getElementById("tabs").innerHTML = SOURCES.map(s => `<a href="#${s.id}">${esc(s.label)}</a>`).join("");
+document.getElementById("refresh").onclick = () => { cache.clear(); show(); };
+document.getElementById("share").onclick = async e => {
+  const btn = e.currentTarget;
+  const url = location.href.split("#")[0] + "#" + currentId;
+  try { await navigator.clipboard.writeText(url); btn.textContent = "已複製！"; }
+  catch { prompt("請手動複製連結：", url); }
+  setTimeout(() => btn.textContent = "複製連結", 1500);
+};
+window.addEventListener("hashchange", () => { window.scrollTo(0, 0); show(); });
+show();
+</script>
+</body>
+</html>
