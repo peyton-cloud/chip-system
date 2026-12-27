@@ -11,56 +11,99 @@
 
 <script>
 /* =====================================================================
-   ★ 資料來源設定：要換連結、增減分頁，只改這裡就好 ★
-   - id     ：網址 hash（例如 index.html#resonance），只用英文、數字、連字號
-   - label  ：頁籤文字
+   ★ 網站設定：要換連結、改順序、改文字，只改這一區 ★
+   - SOURCES 的排列順序就是分頁順序，第一個是首頁
+   - id     ：網址 hash（例如 index.html#resonance）
+   - label  ：頁籤文字，{ zh, en, id } 三種語言（id ＝ 印尼文）
    - csvUrl ：Google 試算表「發布到網路」的 CSV 連結
    - type   ：drop_rate｜text_card｜upgrade_table｜resonance｜guide（手寫內容）
-   - accent ：（選填）purple｜orange｜gold｜blue｜green
-   - icon   ：（選填）圖示名稱，見下方 PATHS，例如 factory、shield
+   - accent ：purple｜orange｜gold｜blue｜green
+   - icon   ：（選填）圖示名稱，見下方 PATHS
+   指定語言的連結：index.html?lang=id#basics（lang 可用 zh、en、id）
    ===================================================================== */
 const SHEET_BASE = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQmFt61-RlYUmo5-i0UfhGxhUiXWcKQBJPU_TasYKTJ2JNmkaFz_WrGAlqLbNy_uf2QXtka7A6ePFRK/pub?single=true&output=csv&gid=";
 
 const SOURCES = [
-  { id: "drop-rate",   label: "掉落率 Drop Rate",     csvUrl: SHEET_BASE + "0",          type: "drop_rate",     accent: "gold" },
-  { id: "factory",     label: "晶片工廠 Factory",     csvUrl: SHEET_BASE + "1949269318", type: "text_card", icon: "factory",     accent: "gold" },
-  { id: "types",       label: "晶片類別 Types",       csvUrl: SHEET_BASE + "1394986070", type: "text_card",     accent: "blue" },
-  { id: "purple-chip", label: "紫色晶片 Purple Chip", csvUrl: SHEET_BASE + "245234886",  type: "upgrade_table", accent: "purple" },
-  { id: "orange-chip", label: "橙色晶片 Orange Chip", csvUrl: SHEET_BASE + "1285401703", type: "upgrade_table", accent: "orange" },
-  { id: "resonance",   label: "共鳴加成 Resonance",   csvUrl: SHEET_BASE + "709655098",  type: "resonance",     accent: "gold" },
-
-  /* ---- 以下兩頁是手寫內容（不讀試算表），直接改文字即可；每組格式為 ["中文", "English"] ---- */
-  { id: "obtain", label: "取得方式 How to Get", type: "guide", icon: "box", accent: "green",
-    title: "材料與晶片取得方式 Getting Chips & Materials",
+  { id: "basics", type: "guide", icon: "book", accent: "blue",
+    label: { zh: "新手必讀", en: "Basics", id: "Dasar Pemula" },
+    title: { zh: "基礎重要資訊", en: "Essential Basics", id: "Informasi Dasar Penting" },
     sections: [
-      { icon: "factory", title: ["晶片工廠", "Chip Factory"],
-        items: [["製作紫色、橙色晶片", "Craft Purple and Orange chips"]],
-        link: ["#factory", "查看製作成本", "See crafting costs"] },
-      { icon: "sword", title: ["聯盟對決", "Alliance Duel"],
-        items: [["第 3、6、9 個寶箱", "Chests 3, 6 and 9"]] },
-      { icon: "cart", title: ["特惠商店", "Special Offer Shop"],
-        items: [["直接購買", "Available for purchase"]] }
+      { icon: "wave",
+        title: { zh: "共鳴機制", en: "How Resonance Works", id: "Cara Kerja Resonansi" },
+        items: [
+          { zh: "共鳴等級由四枚晶片中的最低星級決定。", en: "Resonance is set by the lowest star among your four chips.", id: "Level resonansi ditentukan oleh bintang terendah dari empat chip." },
+          { zh: "因此要提升共鳴等級，必須平均升星。", en: "To raise it, star up all four chips evenly.", id: "Untuk menaikkannya, naikkan bintang keempat chip secara merata." }
+        ],
+        example: [4, 4, 3, 5],
+        link: { href: "#resonance", text: { zh: "計算升星需求", en: "Open the calculator", id: "Buka kalkulator" } } },
+      { icon: "bolt", ordered: true,
+        title: { zh: "新手升級策略", en: "Beginner Upgrade Strategy", id: "Strategi Upgrade Pemula" },
+        items: [
+          { zh: "先把 APC 的四個晶片槽裝滿。", en: "Fill all four APC chip slots first.", id: "Isi dulu keempat slot chip APC." },
+          { zh: "優先取得四枚橙色晶片，啟動共鳴。", en: "Prioritize getting four Orange chips to activate Resonance.", id: "Utamakan mendapatkan empat chip Oranye untuk mengaktifkan Resonansi." },
+          { zh: "四枚晶片平均升星。", en: "Star up the four chips evenly.", id: "Naikkan bintang keempat chip secara merata." },
+          { zh: "以最低星級作為共鳴提升目標。", en: "Upgrade your lowest-star chip to raise Resonance.", id: "Jadikan chip berbintang terendah sebagai target untuk menaikkan Resonansi." }
+        ] }
     ] },
 
-  { id: "basics", label: "新手必讀 Basics", type: "guide", icon: "book", accent: "blue",
-    title: "基礎重要資訊 Essential Basics",
+  { id: "types", type: "text_card", accent: "blue", csvUrl: SHEET_BASE + "1394986070",
+    label: { zh: "晶片類別", en: "Chip Types", id: "Jenis Chip" } },
+
+  { id: "factory", type: "text_card", icon: "factory", accent: "gold", csvUrl: SHEET_BASE + "1949269318",
+    label: { zh: "晶片工廠", en: "Factory", id: "Pabrik Chip" } },
+
+  { id: "obtain", type: "guide", icon: "cart", accent: "green",
+    label: { zh: "取得方式", en: "How to Get", id: "Cara Mendapatkan" },
+    title: { zh: "材料與晶片取得方式", en: "Getting Chips & Materials", id: "Cara Mendapatkan Chip & Material" },
     sections: [
-      { icon: "wave", title: ["共鳴機制", "How Resonance Works"],
-        items: [
-          ["共鳴等級由四枚晶片中的最低星級決定。", "Resonance is set by the lowest star among your four chips."],
-          ["因此要提升共鳴等級，必須平均升星。", "To raise it, star up all four chips evenly."]
-        ],
-        example: [4, 4, 3, 5],   // 圖解範例：四枚晶片的星級
-        link: ["#resonance", "計算升星需求", "Open the calculator"] },
-      { icon: "bolt", title: ["新手升級策略", "Beginner Upgrade Strategy"], ordered: true,
-        items: [
-          ["先把 APC 的四個晶片槽裝滿。", "Fill all four APC chip slots first."],
-          ["優先取得四枚橙色晶片，啟動共鳴。", "Prioritize getting four Orange chips to activate Resonance."],
-          ["四枚晶片平均升星。", "Star up the four chips evenly."],
-          ["以最低星級作為共鳴提升目標。", "Upgrade your lowest-star chip to raise Resonance."]
-        ] }
-    ] }
+      { icon: "factory", title: { zh: "晶片工廠", en: "Chip Factory", id: "Pabrik Chip" },
+        items: [{ zh: "製作紫色、橙色晶片", en: "Craft Purple and Orange chips", id: "Membuat chip Ungu dan Oranye" }],
+        link: { href: "#factory", text: { zh: "查看製作成本", en: "See crafting costs", id: "Lihat biaya pembuatan" } } },
+      { icon: "sword", title: { zh: "聯盟對決", en: "Alliance Duel", id: "Duel Aliansi" },
+        items: [{ zh: "第 3、6、9 個寶箱", en: "Chests 3, 6 and 9", id: "Peti ke-3, ke-6, dan ke-9" }] },
+      { icon: "cart", title: { zh: "特惠商店", en: "Special Offer Shop", id: "Toko Penawaran Spesial" },
+        items: [{ zh: "直接購買", en: "Available for purchase", id: "Bisa dibeli langsung" }] }
+    ] },
+
+  { id: "drop-rate", type: "drop_rate", accent: "gold", csvUrl: SHEET_BASE + "0",
+    label: { zh: "掉寶率", en: "Drop Rate", id: "Peluang Drop" } },
+
+  { id: "resonance", type: "resonance", accent: "gold", csvUrl: SHEET_BASE + "709655098",
+    label: { zh: "共鳴加成", en: "Resonance", id: "Resonansi" } },
+
+  { id: "purple-chip", type: "upgrade_table", accent: "purple", csvUrl: SHEET_BASE + "245234886",
+    label: { zh: "紫色晶片", en: "Purple Chip", id: "Chip Ungu" } },
+
+  { id: "orange-chip", type: "upgrade_table", accent: "orange", csvUrl: SHEET_BASE + "1285401703",
+    label: { zh: "橙色晶片", en: "Orange Chip", id: "Chip Oranye" } }
 ];
+
+/* ---------- 試算表內容的印尼文對照 ----------
+   左邊是試算表裡的英文（大小寫、標點不影響），右邊是印尼文。
+   試算表沒有印尼文欄位，新增或改過的句子請在這裡補上；沒補到的會顯示英文。 */
+const ID_TEXT = {
+  "Orange Chip cost 800 Advance Chip Material": "Membuat chip Oranye membutuhkan 800 Material Chip Lanjutan.",
+  "Purple Chip cost 400 Common Chip Material": "Membuat chip Ungu membutuhkan 400 Material Chip Biasa.",
+  "Orange Chip": "Chip Oranye",
+  "Purple Chip": "Chip Ungu",
+  "Opening Skill": "Skill Pembuka",
+  "Offensive Skill": "Skill Menyerang",
+  "Disruption Skill": "Skill Pengganggu",
+  "Defensive Skill": "Skill Bertahan",
+  "Shield and Damage Boost.": "Perisai dan peningkatan damage.",
+  "Combat Damage Increase.": "Peningkatan damage pertempuran.",
+  "Additional Damage and Extra Damage.": "Damage tambahan dan damage ekstra.",
+  "HP Increase.": "Peningkatan HP.",
+  "Enemy Skill Damage Reduction and Enemy Damage Reduction.": "Mengurangi damage skill musuh dan damage musuh.",
+  "Damage Taken Reduction and Shield.": "Mengurangi damage yang diterima dan memberi perisai.",
+  "Star": "Bintang",
+  "Resonance Lv": "Lv Resonansi",
+  "Per Chip": "Per Chip",
+  "Total Chips Required": "Total Chip Dibutuhkan",
+  "Troop Capacity": "Kapasitas Pasukan",
+  "Rally Troop Capacity": "Kapasitas Pasukan Rally",
+  "Troop Damage Boost": "Bonus Damage Pasukan"
+};
 </script>
 
 <style>
@@ -167,14 +210,12 @@ body{
   background-size:100% 100%,32px 32px,32px 32px; background-attachment:fixed;
 }
 .ico{width:1.15em; height:1.15em; flex-shrink:0; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; vertical-align:-.2em}
-.tr{font-size:.78em; font-weight:400; opacity:.72}
 header{background:rgba(6,10,19,.93); border-bottom-color:color-mix(in srgb,var(--accent) 45%,var(--line)); box-shadow:0 4px 24px color-mix(in srgb,var(--accent) 14%,transparent)}
 h1{display:flex; align-items:center; gap:10px; line-height:1.2; letter-spacing:.06em}
 h1 .ico{width:36px; height:36px; color:var(--accent); filter:drop-shadow(0 0 6px var(--accent))}
 h1 small{display:block; font:600 .68rem var(--mono); letter-spacing:.32em; color:var(--accent); text-transform:uppercase}
 button,nav a{display:inline-flex; align-items:center; justify-content:center; gap:7px; line-height:1.25}
 button:hover,nav a:hover{border-color:var(--accent); box-shadow:0 0 12px color-mix(in srgb,var(--accent) 45%,transparent)}
-.two{display:flex; flex-direction:column; text-align:left}
 nav a{border-radius:8px; background:var(--panel)}
 nav a .ico{width:20px; height:20px}
 nav a[aria-current="page"]{box-shadow:0 0 16px color-mix(in srgb,var(--accent) 60%,transparent)}
@@ -211,7 +252,12 @@ th .sub,th{font-family:system-ui,"PingFang TC","Noto Sans TC","Microsoft JhengHe
 .slot.low{border-color:var(--accent); color:var(--accent); box-shadow:0 0 14px color-mix(in srgb,var(--accent) 55%,transparent)}
 .verdict{text-align:center; color:var(--accent); font-weight:700}
 .more{display:inline-flex; align-items:center; gap:7px; margin-top:8px; color:var(--accent)}
-@media (min-width:551px){ nav{flex-wrap:wrap} nav a{padding-left:11px; padding-right:11px} }
+@media (min-width:551px){ nav{flex-wrap:wrap} nav{gap:5px} nav a{padding-left:9px; padding-right:9px; font-size:.86rem; gap:5px} }
+
+/* ---------- 語言切換 ---------- */
+.langs{display:flex; border:1px solid var(--line); border-radius:8px; overflow:hidden}
+.langs button{border:0; border-radius:0; padding:7px 12px}
+.langs button[aria-pressed="true"]{background:var(--accent); color:#11131a; font-weight:700}
 
 /* ---------- 手機版 ---------- */
 @media (max-width:550px){
@@ -219,10 +265,11 @@ th .sub,th{font-family:system-ui,"PingFang TC","Noto Sans TC","Microsoft JhengHe
   h1{font-size:1.05rem}
   h1{letter-spacing:0; gap:7px}
   h1 .ico{width:28px; height:28px}
-  h1 small{letter-spacing:.14em}
+  h1 small{letter-spacing:.06em}
+  .langs button{padding:6px 8px}
+  #refresh span{display:none}
   .actions{gap:6px}
   .top button{gap:4px}
-  .top .tr{display:block}
   .top button{padding:5px 9px; font-size:.85rem}
   .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
   .stat strong{font-size:1.5rem}
@@ -242,16 +289,16 @@ th .sub,th{font-family:system-ui,"PingFang TC","Noto Sans TC","Microsoft JhengHe
 <body>
 <header>
   <div class="wrap top">
-    <h1 id="brand">晶片系統 Chip System</h1>
+    <h1 id="brand">晶片系統</h1>
     <div class="actions">
-      <button id="share" type="button">複製連結 Copy Link</button>
-      <button id="refresh" type="button">重新整理 Refresh</button>
+      <div id="langs" class="langs" role="group" aria-label="Language 語言 Bahasa"></div>
+      <button id="refresh" type="button"></button>
     </div>
   </div>
   <nav class="wrap" id="tabs" aria-label="分頁"></nav>
 </header>
 <main class="wrap" id="app" aria-live="polite"></main>
-<noscript><p class="state">請開啟 JavaScript 才能查看攻略。Please enable JavaScript.</p></noscript>
+<noscript><p class="state">請開啟 JavaScript。Please enable JavaScript. Aktifkan JavaScript.</p></noscript>
 
 <script>
 "use strict";
@@ -262,6 +309,51 @@ const cache = new Map();                 // id -> CSV 解析後的二維陣列
 const ACCENTS = { purple:"#b77bff", orange:"#ff9a3d", gold:"#f5b942", blue:"#54b4ff", green:"#4fd68a" };
 let currentId = "";
 
+/* ---------- 語言 ---------- */
+const LANGS = { zh: { name: "中文", html: "zh-Hant" }, en: { name: "EN", html: "en" }, id: { name: "ID", html: "id" } };
+// 決定順序：網址 ?lang= → 上次選擇 → 瀏覽器語言
+function initialLang() {
+  const fromUrl = new URLSearchParams(location.search).get("lang");
+  let saved = "";
+  try { saved = localStorage.getItem("chipLang") || ""; } catch {}
+  const browser = (navigator.language || "").toLowerCase();
+  const guess = browser.startsWith("zh") ? "zh" : /^(id|in)\b/.test(browser) ? "id" : "en";
+  return [fromUrl, saved, guess].find(x => Object.hasOwn(LANGS, x));
+}
+let lang = initialLang();
+const t = o => o[lang] ?? o.en;
+
+// 介面文字
+const UI = {
+  brand:    { zh: "晶片系統", en: "Chip System", id: "Sistem Chip" },
+  sub:      { zh: "攻略指南", en: "Game Guide", id: "Panduan Game" },
+  refresh:  { zh: "重新整理", en: "Refresh", id: "Muat Ulang" },
+  loading:  { zh: "資料載入中…", en: "Loading…", id: "Memuat…" },
+  unable:   { zh: "無法顯示資料", en: "Unable to load", id: "Gagal memuat data" },
+  retry:    { zh: "再試一次", en: "Retry", id: "Coba lagi" },
+  search:   { zh: "搜尋關鍵字…", en: "Search…", id: "Cari…" },
+  noResult: { zh: "找不到符合的內容。", en: "No results.", id: "Tidak ada hasil." },
+  totalExp: { zh: "總升星經驗", en: "Total EXP", id: "Total EXP" },
+  totalDup: { zh: "總重複晶片", en: "Total Duplicates", id: "Total Chip Duplikat" },
+  perChip:  { zh: "單片 0★ → 10★", en: "Per chip 0★ → 10★", id: "Per chip 0★ → 10★" },
+  filter:   { zh: "篩選星級", en: "Filter by star", id: "Filter bintang" },
+  all:      { zh: "全部", en: "All", id: "Semua" },
+  onlyDup:  { zh: "僅顯示需要消耗相同晶片的突破階段", en: "Only stages that need duplicate chips", id: "Hanya tahap yang butuh chip duplikat" },
+  stage:    { zh: "階段", en: "Stage", id: "Tahap" },
+  exp:      { zh: "晶片升星經驗", en: "Chip Star-Up EXP", id: "EXP Naik Bintang" },
+  dupPurple:{ zh: "相同紫色晶片消耗量", en: "Duplicate Purple chips", id: "Chip Ungu duplikat" },
+  dupOrange:{ zh: "相同橙色晶片消耗量", en: "Duplicate Orange chips", id: "Chip Oranye duplikat" },
+  calc:     { zh: "升星需求計算器", en: "Star-Up Calculator", id: "Kalkulator Naik Bintang" },
+  from:     { zh: "目前星級", en: "Current Star", id: "Bintang Saat Ini" },
+  to:       { zh: "目標星級", en: "Target Star", id: "Bintang Target" },
+  count:    { zh: "晶片片數", en: "Chip Count", id: "Jumlah Chip" },
+  owned:    { zh: "已有重複晶片", en: "Duplicates Owned", id: "Duplikat Dimiliki" },
+  assume:   { zh: "假設所選晶片目前星級相同。數量為升星消耗的相同晶片，不含晶片本體。",
+              en: "Assumes all chips are at the same star. Counts duplicates only, not the base chips.",
+              id: "Menganggap semua chip berada di bintang yang sama. Hanya menghitung duplikat, tidak termasuk chip utama." },
+  higher:   { zh: "目標星級需高於目前星級。", en: "Target must be higher than current.", id: "Target harus lebih tinggi dari bintang saat ini." }
+};
+
 /* ---------- 內嵌 SVG 圖示（不需外部圖檔） ---------- */
 const PATHS = {
   chip:'<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="10" y="10" width="4" height="4"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
@@ -269,12 +361,12 @@ const PATHS = {
   factory:'<path d="M3 21V10l6 4v-4l6 4V4h5v17zM7 18h2M12 18h2M17 18h1"/>',
   types:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',
   wave:'<path d="M2 12h4l3-8 6 16 3-8h4"/>',
-  link:'<path d="M10 14a4 4 0 006 .5l3-3a4 4 0 00-5.7-5.7l-1.5 1.5M14 10a4 4 0 00-6-.5l-3 3a4 4 0 005.7 5.7l1.5-1.5"/>',
+  link:'<path d="M10 14a4 4 0 006 .5l3-3a4 4 0 00-5.7-5.700l-1.5 1.500M14 10a4 4 0 00-6-.5l-3 3a4 4 0 005.7 5.700l1.5-1.5"/>',
   refresh:'<path d="M20 11a8 8 0 00-14-4L4 9M4 4v5h5M4 13a8 8 0 0014 4l2-2M20 20v-5h-5"/>',
   search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
   bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
   sword:'<path d="M14 4h6v6L9 21l-6-6zM6 12l6 6M3 21l3-3"/>',
-  jam:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
+  jam:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.600l12.8 12.8"/>',
   shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
   cart:'<path d="M3 4h2l2.5 12h11L21 8H6"/><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/>',
   book:'<path d="M12 6C10 4 6 4 3 5v14c3-1 7-1 9 1 2-2 6-2 9-1V5c-3-1-7-1-9 1zM12 6v14"/>',
@@ -283,21 +375,7 @@ const PATHS = {
 const icon = name => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${PATHS[name] || PATHS.chip}</svg>`;
 const TYPE_ICONS = { drop_rate:"box", text_card:"types", upgrade_table:"chip", resonance:"wave" };
 const iconOf = src => src.icon || TYPE_ICONS[src.type] || "chip";
-
-// 中英並列：中文為主、英文為輔
-const bi = (zh, en) => `${zh} <span class="tr">${en}</span>`;
-const two = (zh, en) => `<span class="two"><span>${zh}</span><span class="tr">${en}</span></span>`;
-// 把「掉落率 Drop Rate」拆成 [中文, 英文]
-const split = text => { const m = text.match(/^(.*?)\s+([A-Za-z].*)$/); return m ? [m[1], m[2]] : [text, ""]; };
-const heading = src => `<h2>${icon(iconOf(src))}<span>${bi(...split(src.title || src.label).map(esc))}</span></h2>`;
-// 只有英文的箱子／晶片名稱，補上中文
-const zhName = name => {
-  if (hasCJK(name)) return "";
-  const c = (name.match(/green|blue|purple|orange|gold/i) || [""])[0].toLowerCase();
-  const color = { green:"綠色", blue:"藍色", purple:"紫色", orange:"橙色", gold:"金色" }[c];
-  return color ? color + (/box/i.test(name) ? "箱子" : "晶片") : "";
-};
-const named = name => zhName(name) ? two(zhName(name), esc(name)) : esc(name);
+const heading = src => `<h2>${icon(iconOf(src))}<span>${esc(t(src.title || src.label))}</span></h2>`;
 
 // 所有試算表內容都先跳脫，避免內容被當成 HTML 執行
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
@@ -306,8 +384,17 @@ const clean = s => String(s ?? "").replace(/<a?:\w+:\d+>|:[A-Za-z0-9_]+:/g, "").
 const lines = s => clean(s).split("\n").map(x => x.trim()).filter(Boolean);
 const num = s => Number(String(s).replace(/[^\d.\-]/g, "")) || 0;
 const hasCJK = s => /[\u3400-\u9fff]/.test(s);
-// 「中文\n英文」表頭：第一行為主標，其餘為小字
-const label = s => { const [a = "", ...b] = lines(s); return esc(a) + (b.length ? `<span class="sub">${esc(b.join(" "))}</span>` : ""); };
+
+/* ---------- 試算表內容的語言挑選 ---------- */
+const norm = s => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const idMap = new Map(Object.entries(ID_TEXT).map(([k, v]) => [norm(k), v]));
+const toId = s => idMap.get(norm(s)) || s.replace(/^Note (\d+)$/, "Catatan $1");
+// 從中英混合的多行文字挑出目前語言；缺該語言時顯示原文
+function pick(list) {
+  const found = list.filter(x => hasCJK(x) === (lang === "zh"));
+  const out = found.length ? found : list;
+  return lang === "id" ? out.map(toId) : out;
+}
 
 /* ---------- RFC 4180 CSV 解析（支援引號、逗號、欄內換行） ---------- */
 function parseCSV(text) {
@@ -329,12 +416,23 @@ function parseCSV(text) {
 }
 const nonEmpty = rows => rows.filter(r => r.some(c => c.trim()));
 
-/* ================= 1. 掉落率 ================= */
-function colorOf(name) {
-  if (/green|綠|绿/i.test(name)) return ACCENTS.green;
-  if (/blue|藍|蓝/i.test(name)) return ACCENTS.blue;
-  if (/purple|紫/i.test(name)) return ACCENTS.purple;
-  return ACCENTS.gold; // orange / gold / 橙 / 金
+/* ================= 1. 掉寶率 ================= */
+const colorKey = name =>
+  /green|綠|绿/i.test(name) ? "green" : /blue|藍|蓝/i.test(name) ? "blue" :
+  /purple|紫/i.test(name) ? "purple" : /orange|gold|橙|金/i.test(name) ? "orange" : "";
+const colorOf = name => ({ green:ACCENTS.green, blue:ACCENTS.blue, purple:ACCENTS.purple }[colorKey(name)] || ACCENTS.gold);
+const COLOR_NAMES = {
+  green:  { zh: "綠色", en: "Green",  id: "Hijau" },
+  blue:   { zh: "藍色", en: "Blue",   id: "Biru" },
+  purple: { zh: "紫色", en: "Purple", id: "Ungu" },
+  orange: { zh: "橙色", en: "Orange", id: "Oranye" }
+};
+// 依目前語言組出箱子／晶片名稱；認不出顏色時顯示原文
+function itemName(name) {
+  const key = colorKey(name);
+  if (!key || lang === "en") return name;
+  const color = t(COLOR_NAMES[key]), isBox = /box|箱/i.test(name);
+  return lang === "zh" ? color + (isBox ? "箱子" : "晶片") : (isBox ? "Peti " : "Chip ") + color;
 }
 
 // 同時支援「箱子為欄、晶片為列」的表格，以及單欄文字兩種格式
@@ -361,13 +459,13 @@ function parseDrops(rows) {
 
 function renderDrops(src, rows) {
   const boxes = parseDrops(rows);
-  if (!boxes.length) throw new Error("找不到箱子分組，請確認試算表格式。No box groups found.");
+  if (!boxes.length) throw new Error(t({ zh: "找不到箱子分組，請確認試算表格式。", en: "No box groups found. Check the sheet format.", id: "Grup peti tidak ditemukan. Periksa format sheet." }));
   app.innerHTML = `${heading(src)}<div class="grid boxes">${boxes.map(b => `
     <section class="card" style="--c:${colorOf(b.name)}; border-top:4px solid var(--c)">
-      <h3>${icon("box")}<span>${named(b.name)}</span></h3>
+      <h3>${icon("box")}<span>${esc(itemName(b.name))}</span></h3>
       ${b.rates.map(r => `
         <div class="rate${r.value ? "" : " zero"}" style="--c:${colorOf(r.chip)}">
-          <div><span class="chipname">${icon("chip")}${named(r.chip)}</span><b>${r.value ? r.value + "%" : "—"}</b></div>
+          <div><span class="chipname">${icon("chip")}${esc(itemName(r.chip))}</span><b>${r.value ? r.value + "%" : "—"}</b></div>
           <div class="bar"><i style="width:${Math.min(r.value, 100)}%"></i></div>
         </div>`).join("")}
     </section>`).join("")}</div>`;
@@ -384,7 +482,7 @@ function parseCards(rows) {
     const bilingual = hasHead && /英文|english/i.test(head) && /中文|chinese/i.test(head);
     return data.slice(hasHead ? 1 : 0).map((r, i) => {
       if (bilingual) {            // 每列是一組中英對照
-        const body = r.flatMap(lines).sort((a, b) => hasCJK(b) - hasCJK(a));
+        const body = r.flatMap(lines);
         const name = body.join(" ").match(/橙色晶片|紫色晶片|藍色晶片|綠色晶片/);
         const en = name && { "橙色晶片":"Orange Chip", "紫色晶片":"Purple Chip", "藍色晶片":"Blue Chip", "綠色晶片":"Green Chip" }[name[0]];
         return { title: name ? [name[0], en] : [`說明 ${i + 1}`, `Note ${i + 1}`], body };
@@ -411,26 +509,27 @@ function highlight(text, q) {
 }
 
 function renderCards(src, rows) {
-  const cards = parseCards(rows);
+  // 依卡片內容挑圖示與顏色
+  const cards = parseCards(rows).map(c => {
+    const all = c.title.join(" ");
+    return {
+      title: pick(c.title).join(" "), body: pick(c.body),
+      kind: /開局|opening/i.test(all) ? "bolt" : /進攻|offensive/i.test(all) ? "sword" :
+        /干擾|disruption/i.test(all) ? "jam" : /防禦|defensive/i.test(all) ? "shield" : "chip",
+      tint: /橙|orange/i.test(all) ? ACCENTS.orange : /紫|purple/i.test(all) ? ACCENTS.purple : "var(--accent)"
+    };
+  });
   app.innerHTML = `${heading(src)}
-    <div class="searchbox">${icon("search")}<input class="search" type="search" placeholder="搜尋關鍵字 Search…" aria-label="搜尋 Search"></div>
+    <div class="searchbox">${icon("search")}<input class="search" type="search" placeholder="${t(UI.search)}" aria-label="${t(UI.search)}"></div>
     <div class="grid"></div>`;
   const grid = app.querySelector(".grid");
-  // 依卡片內容挑圖示與顏色
-  const look = c => {
-    const t = c.title.join(" ");
-    const kind = /開局|opening/i.test(t) ? "bolt" : /進攻|offensive/i.test(t) ? "sword" :
-      /干擾|disruption/i.test(t) ? "jam" : /防禦|defensive/i.test(t) ? "shield" : "chip";
-    const tint = /橙|orange/i.test(t) ? ACCENTS.orange : /紫|purple/i.test(t) ? ACCENTS.purple : "var(--accent)";
-    return { kind, tint };
-  };
   const draw = q => {
-    const found = cards.filter(c => [...c.title, ...c.body].join(" ").toLowerCase().includes(q.toLowerCase()));
+    const found = cards.filter(c => [c.title, ...c.body].join(" ").toLowerCase().includes(q.toLowerCase()));
     grid.innerHTML = found.map(c => `
-      <section class="card" style="--c:${look(c).tint}">
-        <h3>${icon(look(c).kind)}<div>${highlight(c.title[0] || "", q)}${c.title.slice(1).map(t => `<span class="sub">${highlight(t, q)}</span>`).join("")}</div></h3>
-        ${c.body.map(p => `<p class="${hasCJK(p) ? "" : "en"}">${highlight(p, q)}</p>`).join("")}
-      </section>`).join("") || `<p class="state">找不到符合「${esc(q)}」的內容。<br>No results.</p>`;
+      <section class="card" style="--c:${c.tint}">
+        <h3>${icon(c.kind)}<span>${highlight(c.title, q)}</span></h3>
+        ${c.body.map(p => `<p>${highlight(p, q)}</p>`).join("")}
+      </section>`).join("") || `<p class="state">${t(UI.noResult)}</p>`;
   };
   app.querySelector(".search").addEventListener("input", e => draw(e.target.value.trim()));
   draw("");
@@ -440,7 +539,7 @@ function renderCards(src, rows) {
 function parseUpgrade(rows) {
   // 依內容找真正的表頭列，不寫死第幾列
   const head = rows.findIndex(r => /Stage|階段/i.test(r[0] || "") && /EXP|經驗/i.test(r[1] || ""));
-  if (head < 0) throw new Error("找不到「階段 Stage」表頭列。Header row not found.");
+  if (head < 0) throw new Error(t({ zh: "找不到「階段 Stage」表頭列。", en: "Header row “Stage” not found.", id: "Baris judul “Stage” tidak ditemukan." }));
   const top = rows.slice(0, head).flat().join("\n");
   const exp = top.match(/EXP[^\d]*([\d.,]+\s*[KMB]?)\s*(?:[（(]\s*([\d,]+)\s*[）)])?/i);
   const dup = top.match(/(?:Duplicate|相同|重複)[^\d]*([\d,]+)/i);
@@ -450,7 +549,7 @@ function parseUpgrade(rows) {
     dup: num(r[2] ?? ""),
     star: (clean(r[0]).match(/^(\d+)\s*[★☆]/) || [])[1]
   }));
-  return { headers: rows[head], list, top, exp, dup };
+  return { list, top, exp, dup };
 }
 
 function renderUpgrade(src, rows) {
@@ -458,19 +557,20 @@ function renderUpgrade(src, rows) {
   const stars = [...new Set(d.list.map(x => x.star).filter(x => x !== undefined))];
   let star = "all", onlyDup = false;
   const stats = d.exp || d.dup ? `
-    ${d.exp ? `<div class="stat">${icon("bolt")}${bi("總升星經驗", "Total EXP")}<strong>${esc(d.exp[1])}</strong><small>${esc(d.exp[2] || "")}</small></div>` : ""}
-    ${d.dup ? `<div class="stat">${icon("copy")}${bi("總重複晶片", "Duplicates")}<strong>${esc(d.dup[1])}</strong><small>單片 Per chip 0★ → 10★</small></div>` : ""}`
+    ${d.exp ? `<div class="stat">${icon("bolt")}${t(UI.totalExp)}<strong>${esc(d.exp[1])}</strong><small>${esc(d.exp[2] || "")}</small></div>` : ""}
+    ${d.dup ? `<div class="stat">${icon("copy")}${t(UI.totalDup)}<strong>${esc(d.dup[1])}</strong><small>${t(UI.perChip)}</small></div>` : ""}`
     : `<div class="stat">${esc(d.top)}</div>`;
+  const dupHead = src.accent === "orange" ? UI.dupOrange : UI.dupPurple;
 
   app.innerHTML = `${heading(src)}
     <div class="stats">${stats}</div>
-    <div class="filters" role="group" aria-label="篩選星級 Filter by star">
-      ${["all", ...stars].map(s => `<button type="button" data-star="${s}" aria-pressed="${s === "all"}">${s === "all" ? "全部 All" : s + "★"}</button>`).join("")}
+    <div class="filters" role="group" aria-label="${t(UI.filter)}">
+      ${["all", ...stars].map(s => `<button type="button" data-star="${s}" aria-pressed="${s === "all"}">${s === "all" ? t(UI.all) : s + "★"}</button>`).join("")}
     </div>
-    <label class="check"><input type="checkbox">${two("僅顯示需要消耗相同晶片的突破階段", "Only stages that need duplicate chips")}</label>
+    <label class="check"><input type="checkbox"><span>${t(UI.onlyDup)}</span></label>
     <p class="note" id="summary"></p>
     <div class="table-box"><table class="upgrade">
-      <thead><tr>${d.headers.slice(0, 3).map(h => `<th>${label(h)}</th>`).join("")}</tr></thead>
+      <thead><tr>${[UI.stage, UI.exp, dupHead].map(h => `<th>${t(h)}</th>`).join("")}</tr></thead>
       <tbody></tbody>
     </table></div>`;
 
@@ -479,8 +579,12 @@ function renderUpgrade(src, rows) {
     app.querySelector("tbody").innerHTML = list.map(x => `
       <tr class="${x.dup ? "break" : ""}"><td>${esc(x.stage)}</td><td>${esc(x.exp)}</td>
       <td>${x.dup ? `<span class="badge">${x.dup}</span>` : "—"}</td></tr>`).join("");
-    app.querySelector("#summary").textContent =
-      `顯示 ${list.length} 個階段，相同晶片小計 ${list.reduce((n, x) => n + x.dup, 0).toLocaleString()} 片｜Stages: ${list.length}, duplicates: ${list.reduce((n, x) => n + x.dup, 0).toLocaleString()}`;
+    const n = list.length, sum = list.reduce((a, x) => a + x.dup, 0).toLocaleString();
+    app.querySelector("#summary").textContent = t({
+      zh: `顯示 ${n} 個階段，相同晶片小計 ${sum} 片`,
+      en: `Stages shown: ${n}. Duplicate chips: ${sum}`,
+      id: `Tahap ditampilkan: ${n}. Chip duplikat: ${sum}`
+    });
   };
   app.querySelector(".filters").addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
@@ -496,29 +600,29 @@ function renderUpgrade(src, rows) {
 function renderResonance(src, rows) {
   const [headers, ...body] = nonEmpty(rows);
   const list = body.filter(r => /\d/.test(r[0])).map(r => r.map(clean));
-  if (list.length < 2) throw new Error("共鳴資料不足。Not enough data.");
+  if (list.length < 2) throw new Error(t({ zh: "共鳴資料不足。", en: "Not enough resonance data.", id: "Data resonansi tidak cukup." }));
   // 欄位順序：0星級 1共鳴等級 2單片數量 3總數量 4部隊容量 5集結容量 6部隊傷害
   // 「晶片數量」是「升到該星」單一晶片要吃掉的重複晶片數（非累計），所以要逐星加總
   const ref = list.find(r => num(r[2]) > 0);
   const maxChips = ref ? Math.round(num(ref[3]) / num(ref[2])) : 4;
   const options = sel => list.map((r, i) => `<option value="${i}"${i === sel ? " selected" : ""}>${esc(r[0])}★</option>`).join("");
-  const names = headers.map(h => { const [zh = "", ...en] = lines(h); return bi(esc(zh), esc(en.join(" "))); });
+  const names = headers.map(h => esc(pick(lines(h)).join(" ")));
 
   app.innerHTML = `${heading(src)}
     <section class="card calc">
-      <h3>${icon("wave")}<span>${bi("升星需求計算器", "Star-Up Calculator")}</span></h3>
+      <h3>${icon("wave")}<span>${t(UI.calc)}</span></h3>
       <div class="fields">
-        <label>${two("目前星級", "Current Star")}<select id="from">${options(0)}</select></label>
-        <label>${two("目標星級", "Target Star")}<select id="to">${options(Math.min(5, list.length - 1))}</select></label>
-        <label>${two("晶片片數", "Chip Count")}<select id="chips">${Array.from({ length: maxChips }, (_, i) =>
+        <label>${t(UI.from)}<select id="from">${options(0)}</select></label>
+        <label>${t(UI.to)}<select id="to">${options(Math.min(5, list.length - 1))}</select></label>
+        <label>${t(UI.count)}<select id="chips">${Array.from({ length: maxChips }, (_, i) =>
           `<option${i + 1 === maxChips ? " selected" : ""}>${i + 1}</option>`).join("")}</select></label>
-        <label>${two("已有重複晶片", "Duplicates Owned")}<input id="owned" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+        <label>${t(UI.owned)}<input id="owned" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
       </div>
       <div class="result" id="result"></div>
-      <p class="note">假設所選晶片目前星級相同。數量為升星消耗的相同晶片，不含晶片本體。<br>Assumes all chips are at the same star. Counts duplicates only, not the base chips.</p>
+      <p class="note">${t(UI.assume)}</p>
     </section>
     <div class="table-box" id="reso-box"><table id="reso">
-      <thead><tr>${headers.map(h => `<th>${label(h)}</th>`).join("")}</tr></thead>
+      <thead><tr>${names.map(h => `<th>${h}</th>`).join("")}</tr></thead>
       <tbody>${list.map(r => `<tr>${headers.map((_, i) =>
         `<td><span class="lbl">${names[i]}</span><span>${esc(r[i] ?? "")}${i === 0 ? "★" : ""}</span></td>`).join("")}</tr>`).join("")}</tbody>
     </table></div>`;
@@ -526,21 +630,27 @@ function renderResonance(src, rows) {
   const $ = s => app.querySelector(s);
   const update = () => {
     const a = Number($("#from").value), b = Number($("#to").value), chips = Number($("#chips").value);
-    const trs = app.querySelectorAll("#reso tbody tr");
-    trs.forEach((tr, i) => {
+    app.querySelectorAll("#reso tbody tr").forEach((tr, i) => {
       tr.classList.toggle("current", i === a);
       tr.classList.toggle("target", i === b && b > a);
       tr.classList.toggle("in-range", i > a && i < b);
     });
-    if (b <= a) { $("#result").textContent = "目標星級需高於目前星級。Target must be higher than current."; return; }
+    if (b <= a) { $("#result").textContent = t(UI.higher); return; }
     const each = list.slice(a + 1, b + 1).reduce((n, r) => n + num(r[2]), 0);
     const need = each * chips;
     const left = Math.max(0, need - Math.max(0, Math.floor(Number($("#owned").value) || 0)));
-    $("#result").innerHTML = `${bi("還需補充", "Still needed")} <strong>${left.toLocaleString()}</strong> ${bi("片相同晶片", "duplicates")}
-      <div class="note">每片 ${each.toLocaleString()} × ${chips} 片 ＝ 共 ${need.toLocaleString()} 片<br>${each.toLocaleString()} per chip × ${chips} = ${need.toLocaleString()} total</div>
+    const big = `<strong>${left.toLocaleString()}</strong>`;
+    $("#result").innerHTML = `${t({ zh: `還需補充 ${big} 片相同晶片`, en: `Still needed: ${big} duplicates`, id: `Masih perlu: ${big} duplikat` })}
+      <div class="note">${t({
+        zh: `每片 ${each.toLocaleString()} × ${chips} 片 ＝ 共 ${need.toLocaleString()} 片`,
+        en: `${each.toLocaleString()} per chip × ${chips} = ${need.toLocaleString()} total`,
+        id: `${each.toLocaleString()} per chip × ${chips} = total ${need.toLocaleString()}` })}</div>
       ${chips === maxChips ? `<div class="gain">${[1, 4, 5, 6].map(i =>
-        `<span>${names[i]}：${esc(list[a][i])} → <b>${esc(list[b][i])}</b></span>`).join("")}</div>`
-        : `<div class="note">共鳴加成以 ${maxChips} 片計，選 ${maxChips} 片時顯示加成變化。<br>Select ${maxChips} chips to see bonus changes.</div>`}`;
+        `<span>${names[i]}: ${esc(list[a][i])} → <b>${esc(list[b][i])}</b></span>`).join("")}</div>`
+        : `<div class="note">${t({
+            zh: `共鳴加成以 ${maxChips} 片計，選 ${maxChips} 片時顯示加成變化。`,
+            en: `Select ${maxChips} chips to see bonus changes.`,
+            id: `Pilih ${maxChips} chip untuk melihat perubahan bonus.` })}</div>`}`;
   };
   $(".calc").addEventListener("input", update);
   update();
@@ -548,19 +658,18 @@ function renderResonance(src, rows) {
 
 /* ================= 5. 手寫攻略頁 ================= */
 function renderGuide(src) {
-  const pair = ([zh, en]) => `<span class="two"><span>${esc(zh)}</span><span class="tr">${esc(en)}</span></span>`;
   const example = stars => {
     const low = Math.min(...stars);
     return `<div class="slots">${stars.map(n => `<div class="slot${n === low ? " low" : ""}">${icon("chip")}<b>${n}★</b></div>`).join("")}</div>
-      <p class="verdict">${bi(`共鳴 ＝ 最低的 ${low}★`, `Resonance = lowest, ${low}★`)}</p>`;
+      <p class="verdict">${t({ zh: `共鳴 ＝ 最低的 ${low}★`, en: `Resonance = lowest, ${low}★`, id: `Resonansi = terendah, ${low}★` })}</p>`;
   };
   app.innerHTML = `${heading(src)}<div class="grid">${src.sections.map(sec => {
     const tag = sec.ordered ? "ol" : "ul";
     return `<section class="card">
-      <h3>${icon(sec.icon)}${pair(sec.title)}</h3>
-      <${tag} class="points">${sec.items.map(i => `<li>${pair(i)}</li>`).join("")}</${tag}>
+      <h3>${icon(sec.icon)}<span>${esc(t(sec.title))}</span></h3>
+      <${tag} class="points">${sec.items.map(i => `<li>${esc(t(i))}</li>`).join("")}</${tag}>
       ${sec.example ? example(sec.example) : ""}
-      ${sec.link ? `<a class="more" href="${esc(sec.link[0])}">${icon("link")}${bi(esc(sec.link[1]), esc(sec.link[2]))}</a>` : ""}
+      ${sec.link ? `<a class="more" href="${esc(sec.link.href)}">${icon("link")}${esc(t(sec.link.text))}</a>` : ""}
     </section>`;
   }).join("")}</div>`;
 }
@@ -572,9 +681,9 @@ async function loadRows(src) {
   if (!src.csvUrl) return [];             // 手寫頁面不需抓資料
   if (cache.has(src.id)) return cache.get(src.id);
   const res = await fetch(src.csvUrl, { cache: "no-store" });
-  if (!res.ok) throw new Error(`讀取失敗 Load failed（HTTP ${res.status}）`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const text = await res.text();
-  if (/^\s*<(!doctype|html)/i.test(text)) throw new Error("連結回傳的不是 CSV，請確認試算表已「發布到網路」。Not a CSV; check Publish to web.");
+  if (/^\s*<(!doctype|html)/i.test(text)) throw new Error(t({ zh: "連結回傳的不是 CSV，請確認試算表已「發布到網路」。", en: "The link did not return CSV. Check “Publish to web”.", id: "Tautan tidak mengembalikan CSV. Periksa “Publikasikan ke web”." }));
   const rows = parseCSV(text);
   cache.set(src.id, rows);
   return rows;
@@ -584,41 +693,54 @@ async function show() {
   const src = SOURCES.find(s => "#" + s.id === location.hash) || SOURCES[0];
   currentId = src.id;
   document.documentElement.style.setProperty("--accent", ACCENTS[src.accent] || ACCENTS.gold);
-  document.title = `${src.label}｜晶片系統攻略`;
+  document.title = `${t(src.label)}｜${t(UI.brand)}`;
   document.querySelectorAll("#tabs a").forEach(a => {
     const on = a.hash === "#" + src.id;
     on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
     if (on) a.parentElement.scrollTo({ left: a.offsetLeft - a.parentElement.offsetLeft - 16, behavior: "smooth" });
   });
-  app.innerHTML = `<p class="state">資料載入中 Loading…</p>`;
+  app.innerHTML = `<p class="state">${t(UI.loading)}</p>`;
   try {
     const rows = await loadRows(src);
     if (currentId !== src.id) return;          // 使用者已切到別頁
     const render = RENDERERS[src.type];
-    if (!render) throw new Error(`未知的類型 Unknown type：${src.type}`);
+    if (!render) throw new Error(`Unknown type: ${src.type}`);
     render(src, rows);
   } catch (err) {
     if (currentId !== src.id) return;
     cache.delete(src.id);
-    app.innerHTML = `<div class="state"><p>無法顯示資料 Unable to load<br>${esc(err.message)}</p><button type="button" id="retry">${icon("refresh")}再試一次 Retry</button></div>`;
+    app.innerHTML = `<div class="state"><p>${t(UI.unable)}<br>${esc(err.message)}</p><button type="button" id="retry">${icon("refresh")}${t(UI.retry)}</button></div>`;
     document.getElementById("retry").onclick = show;
   }
 }
 
-document.getElementById("tabs").innerHTML = SOURCES.map(s => `<a href="#${s.id}">${icon(iconOf(s))}${two(...split(s.label).map(esc))}</a>`).join("");
-const shareHTML = icon("link") + two("複製連結", "Copy Link");
-document.getElementById("brand").innerHTML = `${icon("chip")}<span>晶片系統<small>Chip System</small></span>`;
-document.getElementById("share").innerHTML = shareHTML;
-document.getElementById("refresh").innerHTML = icon("refresh") + two("重新整理", "Refresh");
+// 頂部與頁籤文字（切換語言時重畫）
+function drawChrome() {
+  document.documentElement.lang = LANGS[lang].html;
+  document.getElementById("brand").innerHTML = `${icon("chip")}<span>${t(UI.brand)}<small>${t(UI.sub)}</small></span>`;
+  const refresh = document.getElementById("refresh");
+  refresh.innerHTML = `${icon("refresh")}<span>${t(UI.refresh)}</span>`;
+  refresh.setAttribute("aria-label", t(UI.refresh));
+  document.getElementById("langs").innerHTML = Object.entries(LANGS).map(([k, v]) =>
+    `<button type="button" data-lang="${k}" lang="${v.html}" aria-pressed="${k === lang}">${v.name}</button>`).join("");
+  document.getElementById("tabs").innerHTML = SOURCES.map(s => `<a href="#${s.id}">${icon(iconOf(s))}<span>${esc(t(s.label))}</span></a>`).join("");
+}
+
+document.getElementById("langs").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  lang = b.dataset.lang;
+  try { localStorage.setItem("chipLang", lang); } catch {}
+  try {                                   // 讓網址帶著語言，方便分享
+    const url = new URL(location.href);
+    url.searchParams.set("lang", lang);
+    history.replaceState(null, "", url);
+  } catch {}
+  drawChrome();
+  show();
+});
 document.getElementById("refresh").onclick = () => { cache.clear(); show(); };
-document.getElementById("share").onclick = async e => {
-  const btn = e.currentTarget;
-  const url = location.href.split("#")[0] + "#" + currentId;
-  try { await navigator.clipboard.writeText(url); btn.innerHTML = icon("copy") + two("已複製", "Copied"); }
-  catch { prompt("請手動複製連結 Copy this link:", url); }
-  setTimeout(() => btn.innerHTML = shareHTML, 1500);
-};
 window.addEventListener("hashchange", () => { window.scrollTo(0, 0); show(); });
+drawChrome();
 show();
 </script>
 </body>
