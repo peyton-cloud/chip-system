@@ -519,12 +519,9 @@ function renderCards(src, rows) {
       tint: /橙|orange/i.test(all) ? ACCENTS.orange : /紫|purple/i.test(all) ? ACCENTS.purple : "var(--accent)"
     };
   });
-  app.innerHTML = `${heading(src)}
-    <div class="grid"></div>`;
+  app.innerHTML = `${heading(src)}<div class="grid"></div>`;
   const grid = app.querySelector(".grid");
-  const draw = q => {
-    const found = cards.filter(c => [c.title, ...c.body].join(" ").toLowerCase().includes(q.toLowerCase()));
-    grid.innerHTML = found.map(c => `
+   grid.innerHTML = found.map(c => `
       <section class="card" style="--c:${c.tint}">
         <h3>${icon(c.kind)}<span>${highlight(c.title, q)}</span></h3>
         ${c.body.map(p => `<p>${highlight(p, q)}</p>`).join("")}
