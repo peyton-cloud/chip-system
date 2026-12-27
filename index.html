@@ -520,7 +520,6 @@ function renderCards(src, rows) {
     };
   });
   app.innerHTML = `${heading(src)}
-    <div class="searchbox">${icon("search")}<input class="search" type="search" placeholder="${t(UI.search)}" aria-label="${t(UI.search)}"></div>
     <div class="grid"></div>`;
   const grid = app.querySelector(".grid");
   const draw = q => {
